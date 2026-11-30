@@ -77,6 +77,7 @@ func setupRouter(urlHandler *handler.URLHandler) *gin.Engine {
 	v1 := r.Group("/api/v1")
 	{
 		v1.POST("/shorten", urlHandler.ShortenUrl)
+		v1.GET("/qr", urlHandler.GenerateDirectQR)
 		v1.GET("/qr/:code", urlHandler.GetURLQR)
 		v1.GET("/stats/:code", urlHandler.GetURLStats)
 		v1.GET("/:code", urlHandler.RedirectUrl)

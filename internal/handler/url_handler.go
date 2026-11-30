@@ -38,7 +38,7 @@ func NewURLHandler(repo URLRepository, baseURL string) *URLHandler {
 
 // ShortenUrl crea una URL corta a partir de un ID numérico único codificado en Base62
 // @Summary      Crear URL corta
-// @Description  Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto junto a su QR
+// @Description  Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto
 // @Tags         urls
 // @Accept       json
 // @Produce      json
@@ -88,17 +88,46 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 	c.JSON(http.StatusCreated, models.CreateURLResponse{
 		Code:        code,
 		ShortURL:    fmt.Sprintf("%s/%s", baseURL, code),
-		QRURL:       fmt.Sprintf("%s/api/v1/qr/%s", baseURL, code),
 		OriginalURL: req.OriginalURL,
 	})
 }
 
-// GetURLQR genera y devuelve la imagen PNG del código QR para una URL corta
-// @Summary      Generar código QR (PNG)
-// @Description  Genera en memoria una imagen PNG con el código QR que apunta al enlace corto
-// @Tags         urls
+// GenerateDirectQR genera un código QR en PNG para cualquier URL enviada por query param, sin acortarla ni guardarla
+// @Summary      Generar QR de cualquier enlace
+// @Description  Recibe cualquier URL válida por parámetro 'url' y devuelve su código QR en formato PNG sin necesidad de acortarla
+// @Tags         qr
 // @Produce      png
-// @Param        code      path   string  true   "Código de la URL"
+// @Param        url       query  string  true   "Enlace completo para convertir en QR"
+// @Param        download  query  bool    false  "Forzar descarga del archivo PNG"
+// @Success      200       {file} file
+// @Failure      400       {object} map[string]string
+// @Failure      500       {object} map[string]string
+// @Router       /api/v1/qr [get]
+func (h *URLHandler) GenerateDirectQR(c *gin.Context) {
+	targetURL := strings.TrimSpace(c.Query("url"))
+	if !isValidHTTPURL(targetURL) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Debes enviar una URL válida que comience con http:// o https://"})
+		return
+	}
+
+	pngBytes, err := qrcode.Encode(targetURL, qrcode.Medium, 280)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el código QR"})
+		return
+	}
+
+	if c.Query("download") == "1" || c.Query("download") == "true" {
+		c.Header("Content-Disposition", `attachment; filename="codigo-qr.png"`)
+	}
+	c.Data(http.StatusOK, "image/png", pngBytes)
+}
+
+// GetURLQR genera y devuelve la imagen PNG del código QR para una URL corta existente
+// @Summary      Generar QR de una URL acortada
+// @Description  Genera en memoria una imagen PNG con el código QR que apunta al enlace corto guardado
+// @Tags         qr
+// @Produce      png
+// @Param        code      path   string  true   "Código de la URL corta"
 // @Param        download  query  bool    false  "Forzar descarga del archivo PNG"
 // @Success      200       {file} file
 // @Failure      404       {object} map[string]string
@@ -122,7 +151,7 @@ func (h *URLHandler) GetURLQR(c *gin.Context) {
 
 	shortURL := fmt.Sprintf("%s/%s", h.resolveBaseURL(c), urlDoc.Code)
 
-	pngBytes, err := qrcode.Encode(shortURL, qrcode.Medium, 256)
+	pngBytes, err := qrcode.Encode(shortURL, qrcode.Medium, 280)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el código QR"})
 		return

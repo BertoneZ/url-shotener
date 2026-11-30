@@ -20,6 +20,5 @@ type CreateURLRequest struct {
 type CreateURLResponse struct {
 	Code        string `json:"code" example:"q0V"`
 	ShortURL    string `json:"short_url" example:"http://localhost:8080/q0V"`
-	QRURL       string `json:"qr_url" example:"http://localhost:8080/api/v1/qr/q0V"`
 	OriginalURL string `json:"original_url" example:"https://www.mercadolibre.com.ar/maceta-autorriego-grande"`
 }

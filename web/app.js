@@ -1,15 +1,32 @@
 const STORAGE_KEY = "url_shortener_history_v1";
 
-const form = document.getElementById("shorten-form");
+// Tabs
+const tabShorten = document.getElementById("tab-shorten");
+const tabQr = document.getElementById("tab-qr");
+const panelShorten = document.getElementById("panel-shorten");
+const panelQr = document.getElementById("panel-qr");
+
+// Pestaña 1: Acortar enlace
+const shortenForm = document.getElementById("shorten-form");
 const urlInput = document.getElementById("original-url");
 const submitBtn = document.getElementById("submit-btn");
-const errorBox = document.getElementById("error-box");
+const shortenError = document.getElementById("shorten-error");
 const resultBox = document.getElementById("result-box");
 const shortUrlLink = document.getElementById("short-url-link");
-const qrPreview = document.getElementById("qr-preview");
-const downloadQrBtn = document.getElementById("download-qr-btn");
 const copyBtn = document.getElementById("copy-btn");
+const resultQrBtn = document.getElementById("result-qr-btn");
 const openBtn = document.getElementById("open-btn");
+
+// Pestaña 2: Generar QR directo
+const qrForm = document.getElementById("qr-form");
+const qrUrlInput = document.getElementById("qr-url-input");
+const qrError = document.getElementById("qr-error");
+const directQrResult = document.getElementById("direct-qr-result");
+const directQrImg = document.getElementById("direct-qr-img");
+const directQrLabel = document.getElementById("direct-qr-label");
+const directQrDownload = document.getElementById("direct-qr-download");
+
+// Historial y Modal QR
 const historySection = document.getElementById("history-section");
 const historyList = document.getElementById("history-list");
 const refreshStatsBtn = document.getElementById("refresh-stats-btn");
@@ -20,6 +37,36 @@ const closeModalBtn = document.getElementById("close-modal-btn");
 const modalQrImg = document.getElementById("modal-qr-img");
 const modalShortUrl = document.getElementById("modal-short-url");
 const modalDownloadBtn = document.getElementById("modal-download-btn");
+
+let lastCreatedCode = "";
+let activeTab = "shorten";
+
+function switchTab(tab) {
+  activeTab = tab;
+  const isShorten = tab === "shorten";
+
+  tabShorten.classList.toggle("active", isShorten);
+  tabShorten.setAttribute("aria-selected", String(isShorten));
+  tabQr.classList.toggle("active", !isShorten);
+  tabQr.setAttribute("aria-selected", String(!isShorten));
+
+  panelShorten.classList.toggle("hidden", !isShorten);
+  panelQr.classList.toggle("hidden", isShorten);
+
+  renderHistory();
+}
+
+tabShorten.addEventListener("click", () => switchTab("shorten"));
+tabQr.addEventListener("click", () => switchTab("qr"));
+
+function normalizeURL(raw) {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return "https://" + trimmed;
+  }
+  return trimmed;
+}
 
 function loadHistory() {
   try {
@@ -33,13 +80,13 @@ function saveHistory(items) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items.slice(0, 10)));
 }
 
-function showError(msg) {
-  errorBox.textContent = msg;
-  errorBox.classList.remove("hidden");
+function showAlert(el, msg) {
+  el.textContent = msg;
+  el.classList.remove("hidden");
 }
 
-function hideError() {
-  errorBox.classList.add("hidden");
+function hideAlert(el) {
+  el.classList.add("hidden");
 }
 
 function openQRModal(code, shortURL) {
@@ -63,13 +110,13 @@ async function copyToClipboard(text, btn) {
       btn.textContent = prev;
     }, 1600);
   } catch {
-    showError("No se pudo copiar automáticamente, seleccioná el enlace manualmente.");
+    showAlert(shortenError, "No se pudo copiar automáticamente, seleccioná el enlace manualmente.");
   }
 }
 
 function renderHistory() {
   const items = loadHistory();
-  if (items.length === 0) {
+  if (activeTab !== "shorten" || items.length === 0) {
     historySection.classList.add("hidden");
     return;
   }
@@ -151,23 +198,20 @@ async function refreshAllStats() {
   renderHistory();
 }
 
-form.addEventListener("submit", async (e) => {
+// Formulario 1: Acortar enlace
+shortenForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  hideError();
+  hideAlert(shortenError);
 
-  let originalURL = urlInput.value.trim();
+  const originalURL = normalizeURL(urlInput.value);
   if (!originalURL) {
-    showError("Ingresá una URL para acortar.");
+    showAlert(shortenError, "Ingresá una URL para acortar.");
     return;
   }
-
-  if (!/^https?:\/\//i.test(originalURL)) {
-    originalURL = "https://" + originalURL;
-    urlInput.value = originalURL;
-  }
+  urlInput.value = originalURL;
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "Generando...";
+  submitBtn.textContent = "Acortando...";
 
   try {
     const res = await fetch("/api/v1/shorten", {
@@ -178,16 +222,14 @@ form.addEventListener("submit", async (e) => {
 
     const data = await res.json();
     if (!res.ok) {
-      showError(data.error || "No se pudo acortar el enlace.");
+      showAlert(shortenError, data.error || "No se pudo acortar el enlace.");
       return;
     }
 
-    const encodedCode = encodeURIComponent(data.code);
+    lastCreatedCode = data.code;
     shortUrlLink.href = data.short_url;
     shortUrlLink.textContent = data.short_url;
     openBtn.href = data.short_url;
-    qrPreview.src = `/api/v1/qr/${encodedCode}`;
-    downloadQrBtn.href = `/api/v1/qr/${encodedCode}?download=1`;
     resultBox.classList.remove("hidden");
 
     const items = loadHistory().filter((x) => x.code !== data.code);
@@ -202,10 +244,55 @@ form.addEventListener("submit", async (e) => {
 
     urlInput.value = "";
   } catch {
-    showError("Error de conexión con el servidor.");
+    showAlert(shortenError, "Error de conexión con el servidor.");
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Acortar enlace y generar QR";
+    submitBtn.textContent = "Acortar enlace";
+  }
+});
+
+resultQrBtn.addEventListener("click", () => {
+  if (lastCreatedCode) {
+    openQRModal(lastCreatedCode, shortUrlLink.href);
+  }
+});
+
+// Formulario 2: Generar QR directo para cualquier URL
+qrForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideAlert(qrError);
+
+  const targetURL = normalizeURL(qrUrlInput.value);
+  if (!targetURL) {
+    showAlert(qrError, "Ingresá un enlace para generar su código QR.");
+    return;
+  }
+  qrUrlInput.value = targetURL;
+
+  const encodedURL = encodeURIComponent(targetURL);
+  const qrEndpoint = `/api/v1/qr?url=${encodedURL}`;
+
+  try {
+    const check = await fetch(qrEndpoint);
+    if (!check.ok) {
+      const errData = await check.json().catch(() => ({}));
+      showAlert(qrError, errData.error || "La URL ingresada no es válida.");
+      directQrResult.classList.add("hidden");
+      return;
+    }
+
+    const blob = await check.blob();
+    if (directQrImg.dataset.blobUrl) {
+      URL.revokeObjectURL(directQrImg.dataset.blobUrl);
+    }
+    const objectURL = URL.createObjectURL(blob);
+    directQrImg.dataset.blobUrl = objectURL;
+    directQrImg.src = objectURL;
+    directQrLabel.textContent = targetURL;
+    directQrDownload.href = `${qrEndpoint}&download=1`;
+    directQrResult.classList.remove("hidden");
+  } catch {
+    showAlert(qrError, "Error al generar el código QR.");
   }
 });
 

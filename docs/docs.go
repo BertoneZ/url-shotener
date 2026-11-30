@@ -15,20 +15,73 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
-        "/api/v1/qr/{code}": {
+        "/api/v1/qr": {
             "get": {
-                "description": "Genera en memoria una imagen PNG con el código QR que apunta al enlace corto",
+                "description": "Recibe cualquier URL válida por parámetro 'url' y devuelve su código QR en formato PNG sin necesidad de acortarla",
                 "produces": [
                     "image/png"
                 ],
                 "tags": [
-                    "urls"
+                    "qr"
                 ],
-                "summary": "Generar código QR (PNG)",
+                "summary": "Generar QR de cualquier enlace",
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Código de la URL",
+                        "description": "Enlace completo para convertir en QR",
+                        "name": "url",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Forzar descarga del archivo PNG",
+                        "name": "download",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/qr/{code}": {
+            "get": {
+                "description": "Genera en memoria una imagen PNG con el código QR que apunta al enlace corto guardado",
+                "produces": [
+                    "image/png"
+                ],
+                "tags": [
+                    "qr"
+                ],
+                "summary": "Generar QR de una URL acortada",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Código de la URL corta",
                         "name": "code",
                         "in": "path",
                         "required": true
@@ -70,7 +123,7 @@ const docTemplate = `{
         },
         "/api/v1/shorten": {
             "post": {
-                "description": "Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto junto a su QR",
+                "description": "Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto",
                 "consumes": [
                     "application/json"
                 ],
@@ -235,10 +288,6 @@ const docTemplate = `{
                 "original_url": {
                     "type": "string",
                     "example": "https://www.mercadolibre.com.ar/maceta-autorriego-grande"
-                },
-                "qr_url": {
-                    "type": "string",
-                    "example": "http://localhost:8080/api/v1/qr/q0V"
                 },
                 "short_url": {
                     "type": "string",
