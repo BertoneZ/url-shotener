@@ -1,0 +1,10 @@
+# Variables de entorno con credenciales (NUNCA subir a GitHub)
+.env
+
+# Binarios compilados
+*.exe
+*.dll
+*.so
+*.dylib
+bin/
+tmp/

@@ -1,0 +1,104 @@
+basePath: /
+definitions:
+  models.CreateURLRequest:
+    properties:
+      custom_alias:
+        example: macetas
+        type: string
+      original_url:
+        example: https://vivero.com/tienda/macetas-de-ceramica
+        type: string
+    required:
+    - original_url
+    type: object
+  models.CreateURLResponse:
+    properties:
+      code:
+        example: macetas
+        type: string
+      original_url:
+        example: https://vivero.com/tienda/macetas-de-ceramica
+        type: string
+      short_url:
+        example: http://localhost:8080/macetas
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Servicio de acortamiento de URLs en Go con slugs personalizados, detección
+    automática de tema y MongoDB.
+  title: URL Shortener API
+  version: "1.0"
+paths:
+  /{code}:
+    get:
+      description: Recibe el código o alias corto y redirige al sitio original
+      parameters:
+      - description: Código o alias de la URL
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "307":
+          description: Temporary Redirect
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Redireccionar
+      tags:
+      - urls
+  /api/v1/shorten:
+    post:
+      consumes:
+      - application/json
+      description: 'Si se envía ''custom_alias'' usa ese nombre (ej: /macetas); si
+        no, extrae automáticamente el tema de la URL + ID único (ej: /macetas-q0V)'
+      parameters:
+      - description: URL a acortar y alias opcional
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.CreateURLRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.CreateURLResponse'
+        "400":
+          description: Bad Request
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Crear URL corta
+      tags:
+      - urls
+swagger: "2.0"
