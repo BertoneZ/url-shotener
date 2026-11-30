@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shorty — Acortador de URLs y Generador QR</title>
+  <title>Shorty — Acortador de URLs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,84 +15,42 @@
 
   <main class="container">
     <header class="hero">
-      <span class="badge">URL Shortener + QR</span>
-      <h1>Acortador de enlaces y <span class="gradient-text">Generador QR</span></h1>
+      <span class="badge">Go + MongoDB + Base62</span>
+      <h1>Acortá tus enlaces <span class="gradient-text">al instante</span></h1>
       <p class="subtitle">
-        Acortá direcciones largas con seguimiento de clics o creá un código QR para cualquier enlace que ya tengas.
+        Transformá cualquier dirección larga en un enlace corto único, seguí sus clics en tiempo real y generá su código QR cuando lo necesites.
       </p>
     </header>
 
     <section class="card">
-      <div class="tabs" role="tablist">
-        <button type="button" id="tab-shorten" class="tab-btn active" role="tab" aria-selected="true">
+      <form id="shorten-form" novalidate>
+        <div class="field">
+          <label for="original-url">Pegá tu enlace largo</label>
+          <input
+            type="url"
+            id="original-url"
+            placeholder="https://www.ejemplo.com/articulo/direccion-muy-larga..."
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-primary">
           Acortar enlace
         </button>
-        <button type="button" id="tab-qr" class="tab-btn" role="tab" aria-selected="false">
-          Generar QR
-        </button>
-      </div>
+      </form>
 
-      <!-- Pestaña 1: Acortar enlace -->
-      <div id="panel-shorten">
-        <form id="shorten-form" novalidate>
-          <div class="field">
-            <label for="original-url">Pegá tu enlace largo</label>
-            <input
-              type="url"
-              id="original-url"
-              placeholder="https://www.ejemplo.com/articulo/direccion-muy-larga..."
-              required
-              autocomplete="off"
-            />
+      <div id="error-box" class="alert-error hidden" role="alert"></div>
+
+      <div id="result-box" class="result-card hidden">
+        <span class="result-label">Tu enlace corto está listo</span>
+        <div class="result-row">
+          <a id="short-url-link" href="#" target="_blank" rel="noopener noreferrer" class="short-url-text"></a>
+          <div class="result-actions">
+            <button type="button" id="copy-btn" class="btn-secondary">Copiar</button>
+            <button type="button" id="result-qr-btn" class="btn-ghost">Generar QR</button>
+            <a id="open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost">Probar ↗</a>
           </div>
-
-          <button type="submit" id="submit-btn" class="btn-primary">
-            Acortar enlace
-          </button>
-        </form>
-
-        <div id="shorten-error" class="alert-error hidden" role="alert"></div>
-
-        <div id="result-box" class="result-card hidden">
-          <span class="result-label">Tu enlace corto está listo</span>
-          <div class="result-row">
-            <a id="short-url-link" href="#" target="_blank" rel="noopener noreferrer" class="short-url-text"></a>
-            <div class="result-actions">
-              <button type="button" id="copy-btn" class="btn-secondary">Copiar</button>
-              <button type="button" id="result-qr-btn" class="btn-ghost">Generar QR</button>
-              <a id="open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost">Probar ↗</a>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Pestaña 2: Generar QR de cualquier link -->
-      <div id="panel-qr" class="hidden">
-        <form id="qr-form" novalidate>
-          <div class="field">
-            <label for="qr-url-input">Pegá cualquier enlace para crear su código QR</label>
-            <input
-              type="url"
-              id="qr-url-input"
-              placeholder="https://instagram.com/tu-cuenta o cualquier web..."
-              required
-              autocomplete="off"
-            />
-          </div>
-
-          <button type="submit" id="qr-submit-btn" class="btn-primary">
-            Generar código QR
-          </button>
-        </form>
-
-        <div id="qr-error" class="alert-error hidden" role="alert"></div>
-
-        <div id="direct-qr-result" class="direct-qr-card hidden">
-          <div class="modal-qr-wrap">
-            <img id="direct-qr-img" src="" alt="Código QR generado" width="190" height="190" />
-          </div>
-          <p id="direct-qr-label" class="modal-url"></p>
-          <a id="direct-qr-download" href="#" class="btn-secondary">Descargar PNG ↓</a>
         </div>
       </div>
     </section>

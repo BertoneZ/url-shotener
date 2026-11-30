@@ -91,7 +91,7 @@ func TestRouterFrontendAndShortener(t *testing.T) {
 		t.Fatalf("expected 307, got %d", wRedir.Code)
 	}
 
-	// 4. Generación de código QR de enlace acortado (GET /api/v1/qr/q0V?download=1)
+	// 4. Generación opcional de código QR del enlace corto (GET /api/v1/qr/q0V?download=1)
 	reqQR := httptest.NewRequest(http.MethodGet, "/api/v1/qr/q0V?download=1", nil)
 	wQR := httptest.NewRecorder()
 	r.ServeHTTP(wQR, reqQR)
@@ -102,15 +102,7 @@ func TestRouterFrontendAndShortener(t *testing.T) {
 		t.Fatalf("expected valid PNG signature in QR response")
 	}
 
-	// 5. Generación de código QR directo para cualquier URL sin acortar (GET /api/v1/qr?url=...)
-	reqDirectQR := httptest.NewRequest(http.MethodGet, "/api/v1/qr?url=https://instagram.com/mitienda&download=1", nil)
-	wDirectQR := httptest.NewRecorder()
-	r.ServeHTTP(wDirectQR, reqDirectQR)
-	if wDirectQR.Code != http.StatusOK || !bytes.HasPrefix(wDirectQR.Body.Bytes(), []byte("\x89PNG")) {
-		t.Fatalf("expected 200 valid PNG for direct QR, got %d", wDirectQR.Code)
-	}
-
-	// 6. Estadísticas de clics en GET /api/v1/stats/q0V
+	// 5. Estadísticas de clics en GET /api/v1/stats/q0V
 	reqStats := httptest.NewRequest(http.MethodGet, "/api/v1/stats/q0V", nil)
 	wStats := httptest.NewRecorder()
 	r.ServeHTTP(wStats, reqStats)

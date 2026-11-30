@@ -8,59 +8,6 @@
     },
     "basePath": "/",
     "paths": {
-        "/api/v1/qr": {
-            "get": {
-                "description": "Recibe cualquier URL válida por parámetro 'url' y devuelve su código QR en formato PNG sin necesidad de acortarla",
-                "produces": [
-                    "image/png"
-                ],
-                "tags": [
-                    "qr"
-                ],
-                "summary": "Generar QR de cualquier enlace",
-                "parameters": [
-                    {
-                        "type": "string",
-                        "description": "Enlace completo para convertir en QR",
-                        "name": "url",
-                        "in": "query",
-                        "required": true
-                    },
-                    {
-                        "type": "boolean",
-                        "description": "Forzar descarga del archivo PNG",
-                        "name": "download",
-                        "in": "query"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "OK",
-                        "schema": {
-                            "type": "file"
-                        }
-                    },
-                    "400": {
-                        "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "500": {
-                        "description": "Internal Server Error",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/api/v1/qr/{code}": {
             "get": {
                 "description": "Genera en memoria una imagen PNG con el código QR que apunta al enlace corto guardado",
@@ -68,9 +15,9 @@
                     "image/png"
                 ],
                 "tags": [
-                    "qr"
+                    "urls"
                 ],
-                "summary": "Generar QR de una URL acortada",
+                "summary": "Generar código QR del enlace corto",
                 "parameters": [
                     {
                         "type": "string",

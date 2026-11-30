@@ -92,40 +92,10 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 	})
 }
 
-// GenerateDirectQR genera un código QR en PNG para cualquier URL enviada por query param, sin acortarla ni guardarla
-// @Summary      Generar QR de cualquier enlace
-// @Description  Recibe cualquier URL válida por parámetro 'url' y devuelve su código QR en formato PNG sin necesidad de acortarla
-// @Tags         qr
-// @Produce      png
-// @Param        url       query  string  true   "Enlace completo para convertir en QR"
-// @Param        download  query  bool    false  "Forzar descarga del archivo PNG"
-// @Success      200       {file} file
-// @Failure      400       {object} map[string]string
-// @Failure      500       {object} map[string]string
-// @Router       /api/v1/qr [get]
-func (h *URLHandler) GenerateDirectQR(c *gin.Context) {
-	targetURL := strings.TrimSpace(c.Query("url"))
-	if !isValidHTTPURL(targetURL) {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Debes enviar una URL válida que comience con http:// o https://"})
-		return
-	}
-
-	pngBytes, err := qrcode.Encode(targetURL, qrcode.Medium, 280)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el código QR"})
-		return
-	}
-
-	if c.Query("download") == "1" || c.Query("download") == "true" {
-		c.Header("Content-Disposition", `attachment; filename="codigo-qr.png"`)
-	}
-	c.Data(http.StatusOK, "image/png", pngBytes)
-}
-
 // GetURLQR genera y devuelve la imagen PNG del código QR para una URL corta existente
-// @Summary      Generar QR de una URL acortada
+// @Summary      Generar código QR del enlace corto
 // @Description  Genera en memoria una imagen PNG con el código QR que apunta al enlace corto guardado
-// @Tags         qr
+// @Tags         urls
 // @Produce      png
 // @Param        code      path   string  true   "Código de la URL corta"
 // @Param        download  query  bool    false  "Forzar descarga del archivo PNG"

@@ -68,42 +68,6 @@ paths:
       summary: Redireccionar
       tags:
       - urls
-  /api/v1/qr:
-    get:
-      description: Recibe cualquier URL válida por parámetro 'url' y devuelve su código
-        QR en formato PNG sin necesidad de acortarla
-      parameters:
-      - description: Enlace completo para convertir en QR
-        in: query
-        name: url
-        required: true
-        type: string
-      - description: Forzar descarga del archivo PNG
-        in: query
-        name: download
-        type: boolean
-      produces:
-      - image/png
-      responses:
-        "200":
-          description: OK
-          schema:
-            type: file
-        "400":
-          description: Bad Request
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-        "500":
-          description: Internal Server Error
-          schema:
-            additionalProperties:
-              type: string
-            type: object
-      summary: Generar QR de cualquier enlace
-      tags:
-      - qr
   /api/v1/qr/{code}:
     get:
       description: Genera en memoria una imagen PNG con el código QR que apunta al
@@ -137,9 +101,9 @@ paths:
             additionalProperties:
               type: string
             type: object
-      summary: Generar QR de una URL acortada
+      summary: Generar código QR del enlace corto
       tags:
-      - qr
+      - urls
   /api/v1/shorten:
     post:
       consumes:
