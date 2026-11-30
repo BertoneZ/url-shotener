@@ -2,8 +2,6 @@ const STORAGE_KEY = "url_shortener_history_v1";
 
 const form = document.getElementById("shorten-form");
 const urlInput = document.getElementById("original-url");
-const aliasInput = document.getElementById("custom-alias");
-const domainPrefix = document.getElementById("domain-prefix");
 const submitBtn = document.getElementById("submit-btn");
 const errorBox = document.getElementById("error-box");
 const resultBox = document.getElementById("result-box");
@@ -14,8 +12,6 @@ const historySection = document.getElementById("history-section");
 const historyList = document.getElementById("history-list");
 const refreshStatsBtn = document.getElementById("refresh-stats-btn");
 const clearHistoryBtn = document.getElementById("clear-history-btn");
-
-domainPrefix.textContent = `${window.location.host}/`;
 
 function loadHistory() {
   try {
@@ -133,8 +129,6 @@ form.addEventListener("submit", async (e) => {
   hideError();
 
   let originalURL = urlInput.value.trim();
-  const customAlias = aliasInput.value.trim();
-
   if (!originalURL) {
     showError("Ingresá una URL para acortar.");
     return;
@@ -146,18 +140,13 @@ form.addEventListener("submit", async (e) => {
   }
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "Generando enlace...";
+  submitBtn.textContent = "Acortando...";
 
   try {
-    const payload = { original_url: originalURL };
-    if (customAlias) {
-      payload.custom_alias = customAlias;
-    }
-
     const res = await fetch("/api/v1/shorten", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ original_url: originalURL }),
     });
 
     const data = await res.json();
@@ -181,7 +170,7 @@ form.addEventListener("submit", async (e) => {
     saveHistory(items);
     renderHistory();
 
-    aliasInput.value = "";
+    urlInput.value = "";
   } catch {
     showError("Error de conexión con el servidor.");
   } finally {
@@ -197,7 +186,6 @@ clearHistoryBtn.addEventListener("click", () => {
   renderHistory();
 });
 
-// Al volver a la pestaña después de probar un enlace corto, actualiza los clics automáticamente
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     refreshAllStats();

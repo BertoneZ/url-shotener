@@ -35,16 +35,15 @@ func NewURLHandler(repo URLRepository, baseURL string) *URLHandler {
 	}
 }
 
-// ShortenUrl crea una URL corta personalizada o con palabra clave automática + ID Base62
+// ShortenUrl crea una URL corta a partir de un ID numérico único codificado en Base62
 // @Summary      Crear URL corta
-// @Description  Si se envía 'custom_alias' usa ese nombre (ej: /macetas); si no, extrae automáticamente el tema de la URL + ID único (ej: /macetas-q0V)
+// @Description  Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto
 // @Tags         urls
 // @Accept       json
 // @Produce      json
-// @Param        request  body      models.CreateURLRequest   true  "URL a acortar y alias opcional"
+// @Param        request  body      models.CreateURLRequest   true  "URL a acortar"
 // @Success      201      {object}  models.CreateURLResponse
 // @Failure      400      {object}  map[string]string
-// @Failure      409      {object}  map[string]string
 // @Failure      500      {object}  map[string]string
 // @Router       /api/v1/shorten [post]
 func (h *URLHandler) ShortenUrl(c *gin.Context) {
@@ -62,26 +61,13 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 	defer cancel()
 
-	var (
-		seqID uint64
-		code  string
-		err   error
-	)
-
-	if strings.TrimSpace(req.CustomAlias) != "" {
-		code, err = shortener.SanitizeAlias(req.CustomAlias)
-		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-			return
-		}
-	} else {
-		seqID, err = h.repo.NextID(ctx)
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el ID único"})
-			return
-		}
-		code = shortener.BuildSmartCode(req.OriginalURL, seqID)
+	seqID, err := h.repo.NextID(ctx)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el ID único"})
+		return
 	}
+
+	code := shortener.Encode(seqID)
 
 	urlDoc := models.URL{
 		SeqID:       seqID,
@@ -91,17 +77,7 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 		CreatedAt:   time.Now().UTC(),
 	}
 
-	err = h.repo.Save(ctx, urlDoc)
-	if errors.Is(err, repository.ErrCodeAlreadyExists) {
-		if seqID == 0 {
-			c.JSON(http.StatusConflict, gin.H{"error": "Ese alias personalizado ya está en uso, probá con otro"})
-			return
-		}
-		urlDoc.Code = shortener.Encode(seqID)
-		code = urlDoc.Code
-		err = h.repo.Save(ctx, urlDoc)
-	}
-	if err != nil {
+	if err := h.repo.Save(ctx, urlDoc); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo guardar la URL"})
 		return
 	}
@@ -120,7 +96,7 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 // @Description  Devuelve la URL original, fecha de creación y cantidad de clics acumulados
 // @Tags         urls
 // @Produce      json
-// @Param        code  path      string      true  "Código o alias de la URL"
+// @Param        code  path      string      true  "Código de la URL"
 // @Success      200   {object}  models.URL
 // @Failure      404   {object}  map[string]string
 // @Failure      500   {object}  map[string]string
@@ -146,10 +122,10 @@ func (h *URLHandler) GetURLStats(c *gin.Context) {
 
 // RedirectUrl busca el código en MongoDB y redirige a la URL original
 // @Summary      Redireccionar
-// @Description  Recibe el código o alias corto y redirige al sitio original
+// @Description  Recibe el código corto y redirige al sitio original
 // @Tags         urls
 // @Produce      json
-// @Param        code  path  string  true  "Código o alias de la URL"
+// @Param        code  path  string  true  "Código de la URL"
 // @Success      307
 // @Failure      404   {object}  map[string]string
 // @Failure      500   {object}  map[string]string
@@ -173,7 +149,7 @@ func (h *URLHandler) RedirectUrl(c *gin.Context) {
 	c.Redirect(http.StatusTemporaryRedirect, urlDoc.OriginalURL)
 }
 
-// resolveBaseURL usa BASE_URL si fue configurada; si no, detecta automáticamente el esquema (http/https) y dominio actual (ideal para Render).
+// resolveBaseURL usa BASE_URL si fue configurada; si no, detecta automáticamente el esquema (http/https) y dominio actual.
 func (h *URLHandler) resolveBaseURL(c *gin.Context) string {
 	if h.baseURL != "" {
 		return h.baseURL

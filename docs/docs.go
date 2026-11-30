@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/api/v1/shorten": {
             "post": {
-                "description": "Si se envía 'custom_alias' usa ese nombre (ej: /macetas); si no, extrae automáticamente el tema de la URL + ID único (ej: /macetas-q0V)",
+                "description": "Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto",
                 "consumes": [
                     "application/json"
                 ],
@@ -30,7 +30,7 @@ const docTemplate = `{
                 "summary": "Crear URL corta",
                 "parameters": [
                     {
-                        "description": "URL a acortar y alias opcional",
+                        "description": "URL a acortar",
                         "name": "request",
                         "in": "body",
                         "required": true,
@@ -48,15 +48,6 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
-                        "schema": {
-                            "type": "object",
-                            "additionalProperties": {
-                                "type": "string"
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict",
                         "schema": {
                             "type": "object",
                             "additionalProperties": {
@@ -89,7 +80,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Código o alias de la URL",
+                        "description": "Código de la URL",
                         "name": "code",
                         "in": "path",
                         "required": true
@@ -125,7 +116,7 @@ const docTemplate = `{
         },
         "/{code}": {
             "get": {
-                "description": "Recibe el código o alias corto y redirige al sitio original",
+                "description": "Recibe el código corto y redirige al sitio original",
                 "produces": [
                     "application/json"
                 ],
@@ -136,7 +127,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Código o alias de la URL",
+                        "description": "Código de la URL",
                         "name": "code",
                         "in": "path",
                         "required": true
@@ -175,13 +166,9 @@ const docTemplate = `{
                 "original_url"
             ],
             "properties": {
-                "custom_alias": {
-                    "type": "string",
-                    "example": "macetas"
-                },
                 "original_url": {
                     "type": "string",
-                    "example": "https://vivero.com/tienda/macetas-de-ceramica"
+                    "example": "https://www.mercadolibre.com.ar/maceta-autorriego-grande"
                 }
             }
         },
@@ -190,15 +177,15 @@ const docTemplate = `{
             "properties": {
                 "code": {
                     "type": "string",
-                    "example": "macetas"
+                    "example": "q0V"
                 },
                 "original_url": {
                     "type": "string",
-                    "example": "https://vivero.com/tienda/macetas-de-ceramica"
+                    "example": "https://www.mercadolibre.com.ar/maceta-autorriego-grande"
                 },
                 "short_url": {
                     "type": "string",
-                    "example": "http://localhost:8080/macetas"
+                    "example": "http://localhost:8080/q0V"
                 }
             }
         },
@@ -232,7 +219,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "URL Shortener API",
-	Description:      "Servicio de acortamiento de URLs en Go con slugs personalizados, detección automática de tema y MongoDB.",
+	Description:      "Servicio de acortamiento de URLs en Go con IDs únicos Base62 y MongoDB.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

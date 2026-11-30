@@ -21,7 +21,7 @@ import (
 
 // @title           URL Shortener API
 // @version         1.0
-// @description     Servicio de acortamiento de URLs en Go con slugs personalizados, detección automática de tema y MongoDB.
+// @description     Servicio de acortamiento de URLs en Go con IDs únicos Base62 y MongoDB.
 // @BasePath        /
 func main() {
 	loadDotEnv(".env")
