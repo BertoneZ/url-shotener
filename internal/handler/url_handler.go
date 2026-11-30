@@ -20,6 +20,7 @@ type URLRepository interface {
 	NextID(ctx context.Context) (uint64, error)
 	Save(ctx context.Context, u models.URL) error
 	FindByCode(ctx context.Context, code string) (*models.URL, error)
+	GetByCode(ctx context.Context, code string) (*models.URL, error)
 }
 
 type URLHandler struct {
@@ -68,14 +69,12 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 	)
 
 	if strings.TrimSpace(req.CustomAlias) != "" {
-		// Caso 1: El usuario eligió su propio alias personalizado (ej: "macetas")
 		code, err = shortener.SanitizeAlias(req.CustomAlias)
 		if err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
 	} else {
-		// Caso 2: Automático eficiente (palabra clave de la URL + ID único Base62, ej: "macetas-q0V")
 		seqID, err = h.repo.NextID(ctx)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el ID único"})
@@ -94,12 +93,10 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 
 	err = h.repo.Save(ctx, urlDoc)
 	if errors.Is(err, repository.ErrCodeAlreadyExists) {
-		// Si era un alias manual elegido por el usuario, avisamos que ya está ocupado
 		if seqID == 0 {
 			c.JSON(http.StatusConflict, gin.H{"error": "Ese alias personalizado ya está en uso, probá con otro"})
 			return
 		}
-		// Si justo chocó con un alias manual previo, usamos el código Base62 puro garantizado único
 		urlDoc.Code = shortener.Encode(seqID)
 		code = urlDoc.Code
 		err = h.repo.Save(ctx, urlDoc)
@@ -109,11 +106,42 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 		return
 	}
 
+	baseURL := h.resolveBaseURL(c)
+
 	c.JSON(http.StatusCreated, models.CreateURLResponse{
 		Code:        code,
-		ShortURL:    fmt.Sprintf("%s/%s", h.baseURL, code),
+		ShortURL:    fmt.Sprintf("%s/%s", baseURL, code),
 		OriginalURL: req.OriginalURL,
 	})
+}
+
+// GetURLStats devuelve la información y cantidad de clics de un enlace corto
+// @Summary      Estadísticas de una URL corta
+// @Description  Devuelve la URL original, fecha de creación y cantidad de clics acumulados
+// @Tags         urls
+// @Produce      json
+// @Param        code  path      string      true  "Código o alias de la URL"
+// @Success      200   {object}  models.URL
+// @Failure      404   {object}  map[string]string
+// @Failure      500   {object}  map[string]string
+// @Router       /api/v1/stats/{code} [get]
+func (h *URLHandler) GetURLStats(c *gin.Context) {
+	code := c.Param("code")
+
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+
+	urlDoc, err := h.repo.GetByCode(ctx, code)
+	if errors.Is(err, repository.ErrURLNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "El enlace corto no existe"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error al obtener estadísticas"})
+		return
+	}
+
+	c.JSON(http.StatusOK, urlDoc)
 }
 
 // RedirectUrl busca el código en MongoDB y redirige a la URL original
@@ -143,6 +171,20 @@ func (h *URLHandler) RedirectUrl(c *gin.Context) {
 	}
 
 	c.Redirect(http.StatusTemporaryRedirect, urlDoc.OriginalURL)
+}
+
+// resolveBaseURL usa BASE_URL si fue configurada; si no, detecta automáticamente el esquema (http/https) y dominio actual (ideal para Render).
+func (h *URLHandler) resolveBaseURL(c *gin.Context) string {
+	if h.baseURL != "" {
+		return h.baseURL
+	}
+	scheme := "http"
+	if proto := c.GetHeader("X-Forwarded-Proto"); proto != "" {
+		scheme = strings.Split(proto, ",")[0]
+	} else if c.Request.TLS != nil {
+		scheme = "https"
+	}
+	return fmt.Sprintf("%s://%s", scheme, c.Request.Host)
 }
 
 func isValidHTTPURL(raw string) bool {

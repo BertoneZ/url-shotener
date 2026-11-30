@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shorty — Acortador Inteligente de URLs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <main class="container">
+    <header class="hero">
+      <span class="badge">Go + MongoDB + Base62</span>
+      <h1>Enlaces cortos con <span class="gradient-text">contexto real</span></h1>
+      <p class="subtitle">
+        Pegá un enlace largo y obtené una URL limpia que describe su contenido automáticamente, o elegí tu propio alias personalizado.
+      </p>
+    </header>
+
+    <section class="card">
+      <form id="shorten-form" novalidate>
+        <div class="field">
+          <label for="original-url">URL larga a acortar</label>
+          <input
+            type="url"
+            id="original-url"
+            placeholder="https://vivero.com/tienda/macetas-de-ceramica"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="custom-alias">Alias personalizado <span class="optional">(opcional)</span></label>
+            <span class="hint">Si lo dejás vacío, detectamos el tema solo</span>
+          </div>
+          <div class="alias-input-wrap">
+            <span class="domain-prefix" id="domain-prefix">/</span>
+            <input
+              type="text"
+              id="custom-alias"
+              placeholder="ej: mis-macetas"
+              maxlength="40"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-primary">
+          <span class="btn-text">Acortar enlace</span>
+        </button>
+      </form>
+
+      <div id="error-box" class="alert-error hidden" role="alert"></div>
+
+      <div id="result-box" class="result-card hidden">
+        <div class="result-header">
+          <span class="result-label">Tu enlace corto está listo</span>
+        </div>
+        <div class="result-row">
+          <a id="short-url-link" href="#" target="_blank" rel="noopener noreferrer" class="short-url-text"></a>
+          <div class="result-actions">
+            <button type="button" id="copy-btn" class="btn-secondary">Copiar</button>
+            <a id="open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost">Probar ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="history-section" class="history-section hidden">
+      <div class="history-header">
+        <h2>Tus enlaces recientes</h2>
+        <div class="history-tools">
+          <button type="button" id="refresh-stats-btn" class="btn-link">Actualizar clics ↻</button>
+          <button type="button" id="clear-history-btn" class="btn-link muted">Limpiar</button>
+        </div>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+
+    <footer class="footer">
+      <span>Desarrollado en Go &middot;</span>
+      <a href="/swagger/index.html" target="_blank" rel="noopener noreferrer">Explorar API en Swagger ↗</a>
+    </footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

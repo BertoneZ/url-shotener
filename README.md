@@ -11,7 +11,9 @@ Permite transformar enlaces largos en URLs cortas legibles y libres de colisione
 * **Slugs inteligentes automáticos (`O(1)` sin latencia de red):** Analiza la estructura de la URL original para extraer una palabra clave representativa y la combina con un ID secuencial atómico codificado en Base62 (ej: `https://vivero.com/tienda/macetas-de-ceramica` -> `http://localhost:8080/macetas-q0V`).
 * **Alias personalizados (`custom_alias`):** Permite elegir el nombre exacto del enlace corto, normalizando tildes/espacios y validando duplicados o rutas reservadas.
 * **Cero colisiones:** Contador atómico en MongoDB (`FindOneAndUpdate` + `$inc`) e índice único sobre el campo `code`.
-* **Métricas de uso:** Cada redirección incrementa atómicamente el contador de `clicks` del enlace en MongoDB.
+* **Frontend Web integrado (`//go:embed`):** Interfaz moderna servida directamente en `/` con creación rápida, copia en un clic e historial de enlaces recientes con contador de clics en vivo.
+* **Métricas de uso:** Cada redirección incrementa atómicamente el contador de `clicks` del enlace en MongoDB (consultable en `/api/v1/stats/:code`).
+* **Listo para la nube (Render):** Detección automática del dominio público HTTPS (`X-Forwarded-Proto`) y blueprint `render.yaml` incluido.
 * **Documentación interactiva:** Interfaz Swagger UI integrada en `/swagger/index.html`.
 * **Arquitectura limpia y desacoplada:** Separación en capas (`cmd`, `handler`, `repository`, `models`, `shortener`) con inyección mediante interfaces para facilitar el testing unitario.
 
@@ -47,8 +49,10 @@ url-shortener/
 │       ├── base62.go          # Codificador de enteros únicos a Base62
 │       ├── slug.go            # Extractor de palabras clave y sanitizador de alias
 │       └── base62_test.go     # Tests unitarios de Base62 y generación de slugs
+├── web/                       # Frontend HTML/CSS/JS embebido en el binario Go
 ├── .gitignore                 # Exclusión de credenciales (.env) y binarios
 ├── docker-compose.yml         # Servicio MongoDB local opcional
+├── render.yaml                # Configuración de despliegue en Render
 └── go.mod
 ```
 

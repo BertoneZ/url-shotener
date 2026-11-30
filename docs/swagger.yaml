@@ -23,7 +23,19 @@ definitions:
         example: http://localhost:8080/macetas
         type: string
     type: object
-host: localhost:8080
+  models.URL:
+    properties:
+      clicks:
+        type: integer
+      code:
+        type: string
+      created_at:
+        type: string
+      original_url:
+        type: string
+      seq_id:
+        type: integer
+    type: object
 info:
   contact: {}
   description: Servicio de acortamiento de URLs en Go con slugs personalizados, detección
@@ -99,6 +111,38 @@ paths:
               type: string
             type: object
       summary: Crear URL corta
+      tags:
+      - urls
+  /api/v1/stats/{code}:
+    get:
+      description: Devuelve la URL original, fecha de creación y cantidad de clics
+        acumulados
+      parameters:
+      - description: Código o alias de la URL
+        in: path
+        name: code
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.URL'
+        "404":
+          description: Not Found
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Estadísticas de una URL corta
       tags:
       - urls
 swagger: "2.0"

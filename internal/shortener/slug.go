@@ -16,6 +16,8 @@ var reservedWords = map[string]bool{
 	"swagger":     true,
 	"docs":        true,
 	"health":      true,
+	"static":      true,
+	"assets":      true,
 	"favicon.ico": true,
 }
 

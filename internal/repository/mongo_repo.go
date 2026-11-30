@@ -108,3 +108,16 @@ func (r *MongoRepository) FindByCode(ctx context.Context, code string) (*models.
 
 	return &u, nil
 }
+
+// GetByCode obtiene la información de una URL sin incrementar el contador de clics (para estadísticas).
+func (r *MongoRepository) GetByCode(ctx context.Context, code string) (*models.URL, error) {
+	var u models.URL
+	err := r.urlsColl.FindOne(ctx, bson.M{"code": code}).Decode(&u)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return nil, ErrURLNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
+}

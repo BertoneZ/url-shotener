@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: url-shortener
+    runtime: go
+    plan: free
+    buildCommand: go build -o bin/api ./cmd/api
+    startCommand: ./bin/api
+    healthCheckPath: /health
+    envVars:
+      - key: GIN_MODE
+        value: release
+      - key: MONGO_DB
+        value: url_shortener
+      - key: MONGO_URI
+        sync: false

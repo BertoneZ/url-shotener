@@ -76,6 +76,53 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/stats/{code}": {
+            "get": {
+                "description": "Devuelve la URL original, fecha de creación y cantidad de clics acumulados",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "urls"
+                ],
+                "summary": "Estadísticas de una URL corta",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Código o alias de la URL",
+                        "name": "code",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/models.URL"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "type": "object",
+                            "additionalProperties": {
+                                "type": "string"
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/{code}": {
             "get": {
                 "description": "Recibe el código o alias corto y redirige al sitio original",
@@ -154,6 +201,26 @@ const docTemplate = `{
                     "example": "http://localhost:8080/macetas"
                 }
             }
+        },
+        "models.URL": {
+            "type": "object",
+            "properties": {
+                "clicks": {
+                    "type": "integer"
+                },
+                "code": {
+                    "type": "string"
+                },
+                "created_at": {
+                    "type": "string"
+                },
+                "original_url": {
+                    "type": "string"
+                },
+                "seq_id": {
+                    "type": "integer"
+                }
+            }
         }
     }
 }`
@@ -161,7 +228,7 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "localhost:8080",
+	Host:             "",
 	BasePath:         "/",
 	Schemes:          []string{},
 	Title:            "URL Shortener API",
