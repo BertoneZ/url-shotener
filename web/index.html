@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Shorty — Acortador de URLs</title>
+  <title>Shorty — Acortador de URLs + QR</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -15,10 +15,10 @@
 
   <main class="container">
     <header class="hero">
-      <span class="badge">Go + MongoDB + Base62</span>
+      <span class="badge">Go + MongoDB + Base62 + QR</span>
       <h1>Acortá tus enlaces <span class="gradient-text">al instante</span></h1>
       <p class="subtitle">
-        Transformá cualquier dirección larga en un enlace corto único y seguí cuántos clics recibe en tiempo real.
+        Transformá cualquier dirección larga en un enlace corto único, descargá su código QR y seguí los clics en tiempo real.
       </p>
     </header>
 
@@ -36,19 +36,25 @@
         </div>
 
         <button type="submit" id="submit-btn" class="btn-primary">
-          Acortar enlace
+          Acortar enlace y generar QR
         </button>
       </form>
 
       <div id="error-box" class="alert-error hidden" role="alert"></div>
 
       <div id="result-box" class="result-card hidden">
-        <span class="result-label">Tu enlace corto está listo</span>
-        <div class="result-row">
-          <a id="short-url-link" href="#" target="_blank" rel="noopener noreferrer" class="short-url-text"></a>
-          <div class="result-actions">
-            <button type="button" id="copy-btn" class="btn-secondary">Copiar</button>
-            <a id="open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost">Probar ↗</a>
+        <div class="result-grid">
+          <div class="result-main">
+            <span class="result-label">Tu enlace corto está listo</span>
+            <a id="short-url-link" href="#" target="_blank" rel="noopener noreferrer" class="short-url-text"></a>
+            <div class="result-actions">
+              <button type="button" id="copy-btn" class="btn-secondary">Copiar</button>
+              <a id="download-qr-btn" href="#" class="btn-ghost">Descargar QR ↓</a>
+              <a id="open-btn" href="#" target="_blank" rel="noopener noreferrer" class="btn-ghost">Probar ↗</a>
+            </div>
+          </div>
+          <div class="qr-box">
+            <img id="qr-preview" src="" alt="Código QR del enlace corto" width="112" height="112" />
           </div>
         </div>
       </div>
@@ -70,6 +76,20 @@
       <a href="/swagger/index.html" target="_blank" rel="noopener noreferrer">Explorar API en Swagger ↗</a>
     </footer>
   </main>
+
+  <div id="qr-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3>Código QR</h3>
+        <button type="button" id="close-modal-btn" class="modal-close" aria-label="Cerrar">&times;</button>
+      </div>
+      <div class="modal-qr-wrap">
+        <img id="modal-qr-img" src="" alt="Código QR" width="200" height="200" />
+      </div>
+      <p id="modal-short-url" class="modal-url"></p>
+      <a id="modal-download-btn" href="#" class="btn-primary modal-download">Descargar PNG ↓</a>
+    </div>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

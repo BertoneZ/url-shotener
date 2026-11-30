@@ -13,6 +13,7 @@ import (
 	"github.com/BertoneZ/url-shortener/internal/repository"
 	"github.com/BertoneZ/url-shortener/internal/shortener"
 	"github.com/gin-gonic/gin"
+	"github.com/skip2/go-qrcode"
 )
 
 // URLRepository define las operaciones de almacenamiento que necesita el handler.
@@ -37,7 +38,7 @@ func NewURLHandler(repo URLRepository, baseURL string) *URLHandler {
 
 // ShortenUrl crea una URL corta a partir de un ID numérico único codificado en Base62
 // @Summary      Crear URL corta
-// @Description  Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto
+// @Description  Recibe una URL larga, genera un ID único en Base62, la guarda en MongoDB y devuelve el enlace corto junto a su QR
 // @Tags         urls
 // @Accept       json
 // @Produce      json
@@ -87,8 +88,51 @@ func (h *URLHandler) ShortenUrl(c *gin.Context) {
 	c.JSON(http.StatusCreated, models.CreateURLResponse{
 		Code:        code,
 		ShortURL:    fmt.Sprintf("%s/%s", baseURL, code),
+		QRURL:       fmt.Sprintf("%s/api/v1/qr/%s", baseURL, code),
 		OriginalURL: req.OriginalURL,
 	})
+}
+
+// GetURLQR genera y devuelve la imagen PNG del código QR para una URL corta
+// @Summary      Generar código QR (PNG)
+// @Description  Genera en memoria una imagen PNG con el código QR que apunta al enlace corto
+// @Tags         urls
+// @Produce      png
+// @Param        code      path   string  true   "Código de la URL"
+// @Param        download  query  bool    false  "Forzar descarga del archivo PNG"
+// @Success      200       {file} file
+// @Failure      404       {object} map[string]string
+// @Failure      500       {object} map[string]string
+// @Router       /api/v1/qr/{code} [get]
+func (h *URLHandler) GetURLQR(c *gin.Context) {
+	code := c.Param("code")
+
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+
+	urlDoc, err := h.repo.GetByCode(ctx, code)
+	if errors.Is(err, repository.ErrURLNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "El enlace corto no existe"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Error al buscar la URL"})
+		return
+	}
+
+	shortURL := fmt.Sprintf("%s/%s", h.resolveBaseURL(c), urlDoc.Code)
+
+	pngBytes, err := qrcode.Encode(shortURL, qrcode.Medium, 256)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "No se pudo generar el código QR"})
+		return
+	}
+
+	if c.Query("download") == "1" || c.Query("download") == "true" {
+		c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="qr-%s.png"`, urlDoc.Code))
+	}
+	c.Header("Cache-Control", "public, max-age=86400")
+	c.Data(http.StatusOK, "image/png", pngBytes)
 }
 
 // GetURLStats devuelve la información y cantidad de clics de un enlace corto

@@ -6,12 +6,20 @@ const submitBtn = document.getElementById("submit-btn");
 const errorBox = document.getElementById("error-box");
 const resultBox = document.getElementById("result-box");
 const shortUrlLink = document.getElementById("short-url-link");
+const qrPreview = document.getElementById("qr-preview");
+const downloadQrBtn = document.getElementById("download-qr-btn");
 const copyBtn = document.getElementById("copy-btn");
 const openBtn = document.getElementById("open-btn");
 const historySection = document.getElementById("history-section");
 const historyList = document.getElementById("history-list");
 const refreshStatsBtn = document.getElementById("refresh-stats-btn");
 const clearHistoryBtn = document.getElementById("clear-history-btn");
+
+const qrModal = document.getElementById("qr-modal");
+const closeModalBtn = document.getElementById("close-modal-btn");
+const modalQrImg = document.getElementById("modal-qr-img");
+const modalShortUrl = document.getElementById("modal-short-url");
+const modalDownloadBtn = document.getElementById("modal-download-btn");
 
 function loadHistory() {
   try {
@@ -32,6 +40,18 @@ function showError(msg) {
 
 function hideError() {
   errorBox.classList.add("hidden");
+}
+
+function openQRModal(code, shortURL) {
+  const encoded = encodeURIComponent(code);
+  modalQrImg.src = `/api/v1/qr/${encoded}`;
+  modalShortUrl.textContent = shortURL.replace(/^https?:\/\//, "");
+  modalDownloadBtn.href = `/api/v1/qr/${encoded}?download=1`;
+  qrModal.classList.remove("hidden");
+}
+
+function closeQRModal() {
+  qrModal.classList.add("hidden");
 }
 
 async function copyToClipboard(text, btn) {
@@ -87,6 +107,12 @@ function renderHistory() {
     const clicks = item.clicks ?? 0;
     clicksSpan.textContent = `${clicks} ${clicks === 1 ? "clic" : "clics"}`;
 
+    const qrBtn = document.createElement("button");
+    qrBtn.type = "button";
+    qrBtn.className = "btn-ghost";
+    qrBtn.textContent = "QR";
+    qrBtn.addEventListener("click", () => openQRModal(item.code, item.short_url));
+
     const itemCopyBtn = document.createElement("button");
     itemCopyBtn.type = "button";
     itemCopyBtn.className = "btn-ghost";
@@ -94,6 +120,7 @@ function renderHistory() {
     itemCopyBtn.addEventListener("click", () => copyToClipboard(item.short_url, itemCopyBtn));
 
     meta.appendChild(clicksSpan);
+    meta.appendChild(qrBtn);
     meta.appendChild(itemCopyBtn);
 
     row.appendChild(info);
@@ -140,7 +167,7 @@ form.addEventListener("submit", async (e) => {
   }
 
   submitBtn.disabled = true;
-  submitBtn.textContent = "Acortando...";
+  submitBtn.textContent = "Generando...";
 
   try {
     const res = await fetch("/api/v1/shorten", {
@@ -155,9 +182,12 @@ form.addEventListener("submit", async (e) => {
       return;
     }
 
+    const encodedCode = encodeURIComponent(data.code);
     shortUrlLink.href = data.short_url;
     shortUrlLink.textContent = data.short_url;
     openBtn.href = data.short_url;
+    qrPreview.src = `/api/v1/qr/${encodedCode}`;
+    downloadQrBtn.href = `/api/v1/qr/${encodedCode}?download=1`;
     resultBox.classList.remove("hidden");
 
     const items = loadHistory().filter((x) => x.code !== data.code);
@@ -175,7 +205,7 @@ form.addEventListener("submit", async (e) => {
     showError("Error de conexión con el servidor.");
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = "Acortar enlace";
+    submitBtn.textContent = "Acortar enlace y generar QR";
   }
 });
 
@@ -184,6 +214,14 @@ refreshStatsBtn.addEventListener("click", refreshAllStats);
 clearHistoryBtn.addEventListener("click", () => {
   localStorage.removeItem(STORAGE_KEY);
   renderHistory();
+});
+
+closeModalBtn.addEventListener("click", closeQRModal);
+qrModal.addEventListener("click", (e) => {
+  if (e.target === qrModal) closeQRModal();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeQRModal();
 });
 
 document.addEventListener("visibilitychange", () => {

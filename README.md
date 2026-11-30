@@ -9,7 +9,8 @@ Transforma cualquier enlace largo en un código corto único mediante un contado
 ## Características principales
 
 * **Codificación Base62 sin colisiones:** Cada enlace obtiene un ID secuencial atómico en MongoDB (`FindOneAndUpdate` + `$inc`) convertido a Base62 (`0-9`, `a-z`, `A-Z`), permitiendo miles de millones de combinaciones en pocos caracteres.
-* **Frontend Web integrado (`//go:embed`):** Interfaz moderna servida directamente en `/` con creación instantánea, copia en un clic e historial de enlaces recientes con contador de clics en vivo.
+* **Generación de códigos QR (PNG):** Genera en memoria el código QR de cada enlace corto listo para escanear o descargar (`/api/v1/qr/:code`).
+* **Frontend Web integrado (`//go:embed`):** Interfaz moderna servida directamente en `/` con creación instantánea, vista previa/descarga de QR, copia en un clic e historial con clics en vivo.
 * **Métricas en tiempo real:** Cada redirección incrementa atómicamente el contador de `clicks` del enlace en MongoDB (consultable en `/api/v1/stats/:code`).
 * **Listo para la nube (Render):** Detección automática del dominio público HTTPS (`X-Forwarded-Proto`) y blueprint `render.yaml` incluido.
 * **Documentación interactiva:** Interfaz Swagger UI integrada en `/swagger/index.html`.
@@ -92,8 +93,9 @@ go run ./cmd/api
 | Método | Ruta | Descripción |
 | :--- | :--- | :--- |
 | `GET` | `/` | Interfaz web del acortador |
-| `POST` | `/api/v1/shorten` | Recibe `{"original_url": "..."}` y devuelve el enlace corto Base62 |
+| `POST` | `/api/v1/shorten` | Recibe `{"original_url": "..."}` y devuelve el enlace corto Base62 y su URL de QR |
 | `GET` | `/:code` | Suma `+1` a los clics y redirige (`307`) a la URL original |
+| `GET` | `/api/v1/qr/:code` | Devuelve la imagen PNG del código QR (`?download=1` fuerza descarga) |
 | `GET` | `/api/v1/stats/:code` | Devuelve URL original, fecha de creación y total de clics |
 | `GET` | `/health` | Healthcheck del servicio |
 
