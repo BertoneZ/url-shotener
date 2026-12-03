@@ -69,10 +69,14 @@ func setupRouter(urlHandler *handler.URLHandler) *gin.Engine {
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
+	r.HEAD("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
 
 	// Documentación Swagger
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-
+	
 	// Rutas de API
 	v1 := r.Group("/api/v1")
 	{
