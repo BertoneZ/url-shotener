@@ -3,6 +3,8 @@ package repository
 import (
 	"context"
 	"errors"
+	"log"
+	"time"
 
 	"github.com/BertoneZ/url-shortener/internal/models"
 	"go.mongodb.org/mongo-driver/bson"
@@ -30,14 +32,11 @@ type MongoRepository struct {
 	cntColl  *mongo.Collection
 }
 
-// NewMongoRepository se conecta a MongoDB y prepara los índices necesarios.
+// NewMongoRepository inicializa el cliente de MongoDB sin bloquear el arranque HTTP
+// y verifica la conexión e índices en segundo plano.
 func NewMongoRepository(ctx context.Context, uri, dbName string) (*MongoRepository, error) {
 	client, err := mongo.Connect(ctx, options.Client().ApplyURI(uri))
 	if err != nil {
-		return nil, err
-	}
-
-	if err := client.Ping(ctx, nil); err != nil {
 		return nil, err
 	}
 
@@ -45,14 +44,23 @@ func NewMongoRepository(ctx context.Context, uri, dbName string) (*MongoReposito
 	urlsColl := db.Collection("urls")
 	cntColl := db.Collection("counters")
 
-	// Creamos un índice único sobre "code" para búsquedas rápidas y evitar duplicados
-	indexModel := mongo.IndexModel{
-		Keys:    bson.D{{Key: "code", Value: 1}},
-		Options: options.Index().SetUnique(true),
-	}
-	if _, err := urlsColl.Indexes().CreateOne(ctx, indexModel); err != nil {
-		return nil, err
-	}
+	go func() {
+		initCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		if err := client.Ping(initCtx, nil); err != nil {
+			log.Printf("Aviso: MongoDB tardó en responder al iniciar (se reconectará automáticamente): %v", err)
+			return
+		}
+
+		indexModel := mongo.IndexModel{
+			Keys:    bson.D{{Key: "code", Value: 1}},
+			Options: options.Index().SetUnique(true),
+		}
+		if _, err := urlsColl.Indexes().CreateOne(initCtx, indexModel); err != nil {
+			log.Printf("Aviso creando índice en MongoDB: %v", err)
+		}
+	}()
 
 	return &MongoRepository{
 		client:   client,
