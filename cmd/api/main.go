@@ -31,7 +31,7 @@ func main() {
 	port := getEnv("PORT", "8080")
 	baseURL := os.Getenv("BASE_URL") // Si está vacío, se detecta automáticamente desde el host/HTTPS actual
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
 	repo, err := repository.NewMongoRepository(ctx, mongoURI, mongoDB)
@@ -65,18 +65,17 @@ func setupRouter(urlHandler *handler.URLHandler) *gin.Engine {
 	})
 	r.StaticFS("/static", http.FS(web.Files))
 
-	// Healthcheck para Render
+	// Healthcheck para Render y cron-job.org
 	r.GET("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+		c.String(http.StatusOK, "ok")
 	})
 	r.HEAD("/health", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+		c.Status(http.StatusOK)
 	})
-
 
 	// Documentación Swagger
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
-	
+
 	// Rutas de API
 	v1 := r.Group("/api/v1")
 	{
