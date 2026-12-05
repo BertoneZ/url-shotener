@@ -70,7 +70,9 @@ func setupRouter(urlHandler *handler.URLHandler) *gin.Engine {
 		c.String(http.StatusOK, "ok")
 	})
 	r.HEAD("/health", func(c *gin.Context) {
+		c.Header("Content-Length", "0")
 		c.Status(http.StatusOK)
+		c.Writer.WriteHeaderNow()
 	})
 
 	// Documentación Swagger
