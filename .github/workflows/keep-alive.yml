@@ -1,0 +1,16 @@
+name: Keep Render Awake (9 a 21 hs ARG)
+
+on:
+  schedule:
+    # 12:00 a 23:50 UTC equivale a 09:00 a 20:50 hora Argentina (UTC-3), cada 10 minutos
+    - cron: "*/10 12-23 * * *"
+  workflow_dispatch: # Permite probarlo manualmente con un clic desde la pestaña Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Despertar / mantener activo el servicio en Render
+        run: |
+          curl -fsSL --max-time 90 --retry 3 --retry-delay 10 https://us-j7ux.onrender.com/health
+          echo ""
